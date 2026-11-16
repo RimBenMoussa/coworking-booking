@@ -1,0 +1,80 @@
+# API ASP.NET Core : 2 réplicas derrière un Service.
+# Si un pod est supprimé ou plante, le Deployment en recrée un aussitôt ;
+# pendant ce temps, le Service envoie les requêtes à l'autre réplica.
+#
+# Les 2 réplicas sont sans état : le jeton JWT est vérifié avec la même clé partagée
+# (Secret), et toutes les données sont dans PostgreSQL.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: coworking
+  labels:
+    app: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/rimbenmoussa/coworking-booking-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            # Mot de passe de la base lu dans le Secret, puis réutilisé dans la chaîne
+            # de connexion grâce à la syntaxe $(VARIABLE) de Kubernetes.
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: POSTGRES_DB }
+            - name: ConnectionStrings__Default
+              value: Host=postgres;Port=5432;Database=$(POSTGRES_DB);Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: JWT_KEY }
+            - name: Admin__Email
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: ADMIN_EMAIL }
+            - name: Admin__Password
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: ADMIN_PASSWORD }
+            - name: Frontend__Url
+              value: http://coworking.local
+            - name: Database__MigrateOnStartup
+              value: "true"
+            - name: Swagger__Enabled
+              value: "false"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: coworking
+  labels:
+    app: backend
+spec:
+  # ClusterIP : joignable uniquement depuis le cluster (Nginx du frontend).
+  # L'API n'est pas exposée directement à Internet.
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

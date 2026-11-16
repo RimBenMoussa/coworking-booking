@@ -1,0 +1,21 @@
+# Point d'entrée HTTP du cluster : http://coworking.local -> Service frontend.
+# Une seule règle suffit : Nginx (dans le pod frontend) relaie lui-même /api vers le backend.
+# Contrôleur : ingress-nginx (minikube addons enable ingress).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: coworking
+  namespace: coworking
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: coworking.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http
