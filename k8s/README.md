@@ -9,6 +9,29 @@ Manifests bruts de l'application, à appliquer avec `kubectl`.
 | `backend.yaml` | API : Deployment à **2 réplicas** + Service ClusterIP |
 | `frontend.yaml` | Nginx + React : Deployment + Service ClusterIP |
 | `ingress.yaml` | `http://coworking.local` → frontend (Nginx relaie `/api` au backend) |
+| `configmap.yaml` | configuration non secrète (`backend-config`, `frontend-config`) |
+| `hpa.yaml` | HorizontalPodAutoscaler : 2 à 5 pods backend selon le CPU |
+
+Le Secret `coworking-secrets` (mots de passe, clé JWT) n'est **pas** dans le dépôt : il est créé à la main (étape 3).
+
+## Configuration, sondes et ressources
+
+| | ConfigMap | Secret |
+|---|---|---|
+| Contenu | `ASPNETCORE_ENVIRONMENT`, `Frontend__Url`, `Database__MigrateOnStartup`, `Swagger__Enabled`, `BACKEND_URL` | `POSTGRES_*`, `JWT_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+| Stockage | texte clair, commité | base64 dans etcd, jamais commité |
+
+Un Secret n'est qu'encodé en base64, pas chiffré : sa protection vient des droits d'accès (RBAC) au namespace.
+
+| Sonde | Backend | Effet en cas d'échec |
+|---|---|---|
+| startup | `GET /health`, jusqu'à 2 min | laisse le temps aux migrations ; ensuite, liveness prend le relais |
+| liveness | `GET /health` (le processus répond) | le conteneur est **redémarré** |
+| readiness | `GET /ready` (PostgreSQL joignable) | le pod est **retiré du Service**, sans redémarrage |
+
+Ressources (requests → limits) : backend 100m/160Mi → 500m/384Mi, frontend 20m/32Mi → 200m/64Mi, PostgreSQL 100m/256Mi → 1 CPU/512Mi.
+
+Le HPA vise 70 % du CPU demandé, avec 2 réplicas au minimum et 5 au maximum. Les 2 réplicas qui démarrent ensemble sur une base vide ne se gênent pas : EF Core verrouille la table des migrations, et la création du compte gestionnaire tolère qu'un autre réplica l'ait faite en premier.
 
 ```
 navigateur ─> Ingress (coworking.local) ─> Service frontend ─> pod Nginx ─┬─> fichiers React

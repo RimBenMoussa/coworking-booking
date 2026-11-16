@@ -4,6 +4,7 @@
 #
 # Les 2 réplicas sont sans état : le jeton JWT est vérifié avec la même clé partagée
 # (Secret), et toutes les données sont dans PostgreSQL.
+# Le nombre de réplicas peut ensuite monter jusqu'à 5 sous charge : voir hpa.yaml.
 
 apiVersion: apps/v1
 kind: Deployment
@@ -17,11 +18,20 @@ spec:
   selector:
     matchLabels:
       app: backend
+  # Mise à jour progressive sans coupure : un nouveau pod est créé (maxSurge),
+  # et un ancien n'est arrêté que quand le nouveau est prêt (maxUnavailable 0).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   template:
     metadata:
       labels:
         app: backend
     spec:
+      securityContext:
+        runAsNonRoot: true          # l'image tourne avec l'utilisateur "app" (uid 1654)
       containers:
         - name: backend
           image: ghcr.io/rimbenmoussa/coworking-booking-backend:latest
@@ -29,11 +39,12 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          # Configuration non secrète : ConfigMap (configmap.yaml).
+          envFrom:
+            - configMapRef:
+                name: backend-config
+          # Secrets : lus un par un dans le Secret "coworking-secrets".
           env:
-            - name: ASPNETCORE_ENVIRONMENT
-              value: Production
-            # Mot de passe de la base lu dans le Secret, puis réutilisé dans la chaîne
-            # de connexion grâce à la syntaxe $(VARIABLE) de Kubernetes.
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef: { name: coworking-secrets, key: POSTGRES_USER }
@@ -43,6 +54,7 @@ spec:
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef: { name: coworking-secrets, key: POSTGRES_DB }
+            # La syntaxe $(VARIABLE) réutilise les variables définies juste au-dessus.
             - name: ConnectionStrings__Default
               value: Host=postgres;Port=5432;Database=$(POSTGRES_DB);Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)
             - name: Jwt__Key
@@ -54,12 +66,42 @@ spec:
             - name: Admin__Password
               valueFrom:
                 secretKeyRef: { name: coworking-secrets, key: ADMIN_PASSWORD }
-            - name: Frontend__Url
-              value: http://coworking.local
-            - name: Database__MigrateOnStartup
-              value: "true"
-            - name: Swagger__Enabled
-              value: "false"
+
+          # --- Sondes (probes) ---
+          # startup : laisse jusqu'à 2 min au démarrage (migrations EF Core) avant
+          #           que la sonde liveness ne prenne le relais.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          # liveness : /health ne vérifie que le processus. S'il ne répond plus 3 fois
+          #            de suite, Kubernetes redémarre le conteneur.
+          #            (Pas de test de la base ici : une panne de PostgreSQL ne doit pas
+          #            faire redémarrer en boucle toutes les API.)
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # readiness : /ready vérifie que PostgreSQL répond. Tant qu'elle échoue, le pod
+          #             est retiré du Service et ne reçoit plus de requêtes (sans redémarrer).
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+
+          # --- Ressources ---
+          # requests : réservé par le scheduler pour placer le pod, et base de calcul du HPA.
+          # limits   : plafond. Au-delà de la mémoire, le conteneur est tué (OOMKilled) ;
+          #            au-delà du CPU, il est ralenti. Le GC .NET s'adapte à la limite mémoire.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 160Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
 ---
 apiVersion: v1
 kind: Service

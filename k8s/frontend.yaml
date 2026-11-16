@@ -12,11 +12,18 @@ spec:
   selector:
     matchLabels:
       app: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   template:
     metadata:
       labels:
         app: frontend
     spec:
+      securityContext:
+        runAsNonRoot: true          # nginx-unprivileged : uid 101
       containers:
         - name: frontend
           image: ghcr.io/rimbenmoussa/coworking-booking-frontend:latest
@@ -24,11 +31,24 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          env:
-            # Nom DNS complet du Service backend : Nginx résout les noms avec son propre
-            # résolveur, qui ne complète pas les noms courts comme "backend".
-            - name: BACKEND_URL
-              value: http://backend.coworking.svc.cluster.local:8080
+          envFrom:
+            - configMapRef:
+                name: frontend-config   # BACKEND_URL
+          # Nginx sert des fichiers statiques : la page d'accueil suffit pour les deux sondes.
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
 ---
 apiVersion: v1
 kind: Service
