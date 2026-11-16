@@ -39,6 +39,16 @@ public static class AdminSeeder
         }
 
         admin.PasswordHash = hasher.HashPassword(admin, password);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Sous Kubernetes, les 2 réplicas de l'API démarrent en même temps sur une base vide :
+            // les deux essaient de créer le compte, l'index unique sur l'email refuse le second.
+            // Le compte existe alors déjà (créé par l'autre réplica) : rien à faire.
+            logger.LogInformation("Compte gestionnaire {Email} déjà enregistré par une autre instance de l'API.", email);
+        }
     }
 }
