@@ -11,6 +11,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Prometheus;
+using Serilog;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -27,6 +30,23 @@ builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));
 
 var frontendUrls = (config["Frontend:Url"] ?? "http://localhost:5173")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+// --- Logs (Serilog) ---
+// En conteneur : une ligne JSON par événement sur la sortie standard. Alloy la lit dans les logs du pod
+// et l'envoie à Loki, où l'on filtre sur les propriétés ({Code}, {Space}...) : {app="backend"} | json | Code="CW-7K3P9".
+// En développement (dotnet run) : texte lisible. Forcer un format avec Logging__Json=true ou false.
+var jsonLogs = config.GetValue("Logging:Json", !builder.Environment.IsDevelopment());
+builder.Services.AddSerilog(logger =>
+{
+    logger.MinimumLevel.Information()
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+        .Enrich.FromLogContext();
+    if (jsonLogs)
+        logger.WriteTo.Console(new RenderedCompactJsonFormatter());
+    else
+        logger.WriteTo.Console();
+});
 
 // --- Base de données ---
 builder.Services.AddDbContext<AppDbContext>(options => options

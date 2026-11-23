@@ -110,3 +110,52 @@ Seuils réglables dans `values.yaml` (`monitoring.alerts`). État des alertes : 
 | `NoShowSpike` | 5 no-shows ou plus sur la dernière heure | immédiat | warning |
 
 `for` évite de réveiller quelqu'un pour un incident de quelques secondes (un pod qui redémarre, par exemple).
+
+## Notifications : Discord et email (`helm/coworking/templates/alertmanagerconfig.yaml`)
+
+| Alertes | Destination |
+|---|---|
+| toutes | salon Discord de l'équipe (récepteur Discord natif d'Alertmanager) |
+| `critical` (`BackendDown`, `DatabaseDown`) | Discord **et** email |
+
+Chaque notification part à l'ouverture (« 🔴 ALERTE ») et à la résolution (« ✅ RÉSOLU »), avec un rappel toutes les 4 h si le problème dure.
+
+1. **Webhook Discord** : dans le salon, *Modifier le salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL*.
+2. **Mot de passe SMTP** (Gmail) : activer la validation en deux étapes, puis *Compte Google → Sécurité → Mots de passe des applications*.
+3. Créer le Secret (jamais commité), puis activer l'email au déploiement :
+
+```powershell
+kubectl create secret generic alertmanager-notifications -n coworking `
+  --from-literal=discord-webhook-url=<url-du-webhook> `
+  --from-literal=smtp-password=<mot-de-passe-d-application>
+
+helm upgrade --install coworking helm/coworking -n coworking --set monitoring.enabled=true `
+  --set monitoring.notifications.email.enabled=true `
+  --set monitoring.notifications.email.to=<destinataire> `
+  --set monitoring.notifications.email.from=<compte-gmail> `
+  --set monitoring.notifications.email.username=<compte-gmail> --wait
+```
+
+Vérifier la configuration reçue par Alertmanager : `kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-alertmanager 9093`, puis http://localhost:9093/#/status.
+
+## Logs centralisés : Serilog → Alloy → Loki
+
+- **Serilog** (`Program.cs`) écrit chaque événement en une ligne JSON sur la sortie standard du conteneur, avec ses propriétés (`Code`, `Space`, `Amount`...). En `dotnet run`, il garde un format texte lisible.
+- **Alloy** lit les logs des pods du namespace `coworking` (comme `kubectl logs`) et les envoie à Loki, avec les étiquettes `namespace`, `pod`, `container`, `app`.
+- **Loki** les garde 3 jours. Grafana les affiche : panneau « Logs de l'API » du dashboard Application, ou *Explore → Loki*.
+
+```powershell
+helm repo add grafana https://grafana.github.io/helm-charts
+helm upgrade --install loki grafana/loki --version 7.7.0 -n monitoring -f monitoring/loki-values.yaml --wait
+helm upgrade --install alloy grafana/alloy --version 1.16.0 -n monitoring -f monitoring/alloy-values.yaml --wait
+```
+
+Requêtes LogQL utiles (Grafana → Explore → Loki) :
+
+```
+{namespace="coworking", app="backend"}                              # tous les logs de l'API
+{app="backend"} | json | Code="CW-7K3P9"                            # tout ce qui concerne une réservation
+{app="backend"} |= "non présentée"                                  # les no-shows
+{app="backend"} | json | _l="Error"                                 # les erreurs (@l devient _l)
+sum by (pod) (count_over_time({app="backend"} | json | _l="Error" [5m]))  # erreurs par pod
+```

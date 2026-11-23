@@ -64,3 +64,15 @@ monitoring:
     errorRatePercent: 5      # part des réponses 5xx sur 5 min
     latencyP95Seconds: 1     # p95 de la durée des requêtes /api sur 5 min
     noShowsPerHour: 5        # no-shows sur la dernière heure
+  # Notifications (templates/alertmanagerconfig.yaml). Les secrets sont dans le Secret "secretName",
+  # créé à la main : clés discord-webhook-url et smtp-password (voir monitoring/README.md).
+  notifications:
+    secretName: alertmanager-notifications
+    discord:
+      enabled: true
+    email:
+      enabled: false
+      to: ""                         # destinataire des alertes critiques
+      from: ""                       # adresse d'envoi (ex. un compte Gmail)
+      username: ""                   # compte SMTP (pour Gmail : la même adresse)
+      smarthost: smtp.gmail.com:587  # serveur SMTP:port

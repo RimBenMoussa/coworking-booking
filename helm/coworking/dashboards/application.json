@@ -805,6 +805,39 @@
           "sort": "desc"
         }
       }
+    },
+    {
+      "id": 99,
+      "type": "logs",
+      "title": "Logs de l'API (Loki)",
+      "description": "Événements métier (réservation, check-in, check-out, no-show...) et erreurs, une ligne JSON par événement.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{namespace=\"coworking\", app=\"backend\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
     }
   ],
   "templating": {

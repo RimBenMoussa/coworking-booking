@@ -1,0 +1,49 @@
+# Loki : stockage des logs, en un seul pod (mode "SingleBinary") avec un disque local.
+# Suffisant pour un coworking ; en production on séparerait lecture/écriture et on stockerait sur S3.
+#
+#   helm upgrade --install loki grafana/loki --version 7.7.0 -n monitoring -f monitoring/loki-values.yaml --wait
+#
+# Grafana l'interroge sur http://loki.monitoring.svc.cluster.local:3100 (kube-prometheus-stack-values.yaml).
+deploymentMode: SingleBinary
+
+loki:
+  auth_enabled: false          # un seul "locataire" : pas d'en-tête X-Scope-OrgID
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: filesystem
+  schemaConfig:
+    configs:
+      - from: "2026-01-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+  # Les logs sont supprimés après 3 jours (comme les métriques dans Prometheus).
+  limits_config:
+    retention_period: 72h
+  compactor:
+    retention_enabled: true
+    delete_request_store: filesystem
+
+singleBinary:
+  replicas: 1
+  persistence:
+    enabled: true
+    size: 2Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+
+# Les composants du mode distribué sont désactivés.
+read: { replicas: 0 }
+write: { replicas: 0 }
+backend: { replicas: 0 }
+gateway: { enabled: false }
+chunksCache: { enabled: false }
+resultsCache: { enabled: false }
+lokiCanary: { enabled: false }
+test: { enabled: false }
+minio: { enabled: false }
