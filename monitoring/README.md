@@ -82,3 +82,16 @@ L'API tourne en 2 réplicas ou plus, d'où deux façons de lire ces métriques :
   `max by (espace) (coworking_places_occupees) / max by (espace) (coworking_places_total)`.
 
 Si la base ne répond pas, `/metrics` répond quand même (les jauges gardent leur dernière valeur) : sinon Prometheus croirait l'API tombée.
+
+## Dashboards Grafana (`helm/coworking/dashboards/`)
+
+Chargés automatiquement : le chart crée une ConfigMap `coworking-dashboards` avec le label `grafana_dashboard=1`, que le sidecar de Grafana surveille. Dans Grafana : *Dashboards → Coworking – Application / Infrastructure*.
+
+| Dashboard | Panneaux |
+|---|---|
+| **Coworking – Application** | pods API en service, état de PostgreSQL, chiffre du jour, réservations et no-shows sur 24 h ; requêtes/s par code HTTP ; latence p95/p50 (seuil 1 s) ; taux de 5xx (seuil 5 %) ; taux d'occupation Open Space et Terrasse ; places occupées par espace ; réservations par formule ; no-shows par espace |
+| **Coworking – Infrastructure** | pods Running / en échec, réplicas du HPA, redémarrages ; CPU et mémoire par pod ; CPU utilisé / demandé (seuil HPA 70 %) ; pods par état |
+
+Les métriques d'infrastructure viennent de kube-prometheus-stack : `container_*` (kubelet/cAdvisor) et `kube_*` (kube-state-metrics).
+
+Modifier un dashboard : l'éditer dans Grafana, *Export → Export as JSON*, remplacer le fichier dans `helm/coworking/dashboards/`, puis `helm upgrade`.

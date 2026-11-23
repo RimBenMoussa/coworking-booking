@@ -1,0 +1,18 @@
+{{- if .Values.monitoring.enabled }}
+# Dashboards Grafana (fichiers JSON du dossier dashboards/ du chart).
+# Le sidecar de Grafana (kube-prometheus-stack) surveille les ConfigMaps portant le label
+# grafana_dashboard=1, dans tous les namespaces, et les charge sans redémarrage.
+# Modifier un dashboard : l'éditer dans Grafana, "Export > Export as JSON", remplacer le fichier, helm upgrade.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coworking-dashboards
+  labels:
+    grafana_dashboard: "1"
+    {{- include "coworking.labels" . | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "dashboards/*.json" }}
+  {{ base $path }}: |-
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
+{{- end }}
