@@ -65,6 +65,7 @@ public class FrontDeskService(
             booking.Status = BookingStatus.NonPresente;
             booking.UpdatedAt = now;
             await db.SaveChangesAsync();
+            BusinessMetrics.CountNoShow(booking);
             logger.LogInformation("Réservation {Code} non présentée (constaté au check-in)", booking.Code);
         }
 

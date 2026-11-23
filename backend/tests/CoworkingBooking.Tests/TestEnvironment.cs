@@ -49,6 +49,8 @@ public sealed class TestEnvironment : IDisposable
 
     public NoShowService NoShow => new(Db, Clock, NullLogger<NoShowService>.Instance);
 
+    public BusinessMetricsService Metrics => new(Db, FrontDesk, Clock);
+
     public static CreateBookingRequest Request(int spaceId, string time = "09:00", string phone = "0612345678",
         int? persons = null, int? durationHours = null, DateOnly? day = null) => new()
     {

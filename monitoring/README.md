@@ -63,3 +63,22 @@ curl http://localhost:8081/metrics
 | `process_cpu_seconds_total`, `process_working_set_bytes` | counter, gauge | CPU et mémoire du processus .NET |
 
 Les sondes `/health` et `/ready` (toutes les 5 s) ne sont pas comptées : elles fausseraient le nombre de requêtes et la latence.
+
+## Métriques métier (`Services/BusinessMetrics.cs`)
+
+| Métrique | Type | Signification |
+|---|---|---|
+| `coworking_reservations_total{formule, espace}` | counter | réservations créées ; `formule` = `poste_partage`, `cabine`, `salle` ou `abonnement` (demande d'abonnement) |
+| `coworking_no_shows_total{espace}` | counter | réservations passées en NonPresente (place libérée après 15 min) |
+| `coworking_places_occupees{espace}` | gauge | places occupées maintenant : clients arrivés + réservations attendues (cabine/salle : 0 ou 1) |
+| `coworking_places_total{espace}` | gauge | places de l'espace (17 pour l'Open Space, 8 pour la Terrasse, 1 pour une cabine ou une salle) |
+| `coworking_chiffre_du_jour_dh` | gauge | montant encaissé aujourd'hui (heure de Fès) : check-outs + abonnements activés |
+
+L'API tourne en 2 réplicas ou plus, d'où deux façons de lire ces métriques :
+
+- **compteurs** : chaque pod compte les événements qu'il a traités. On additionne les pods :
+  `sum by (formule) (increase(coworking_reservations_total[1h]))`.
+- **jauges** : recalculées depuis PostgreSQL à chaque lecture de `/metrics`, donc identiques sur tous les pods. On prend le maximum :
+  `max by (espace) (coworking_places_occupees) / max by (espace) (coworking_places_total)`.
+
+Si la base ne répond pas, `/metrics` répond quand même (les jauges gardent leur dernière valeur) : sinon Prometheus croirait l'API tombée.

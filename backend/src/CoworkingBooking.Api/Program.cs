@@ -46,6 +46,7 @@ builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<ContactService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<NoShowService>();
+builder.Services.AddScoped<BusinessMetricsService>();
 builder.Services.AddHostedService<NoShowBackgroundService>();
 
 // --- API ---
@@ -120,6 +121,7 @@ if (config.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 await AdminSeeder.EnsureAdminAsync(app.Services);
+BusinessMetricsService.Register(app.Services);
 
 // --- Pipeline HTTP ---
 app.UseExceptionHandler();
