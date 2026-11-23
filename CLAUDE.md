@@ -4,8 +4,10 @@ Projet DevOps de binôme (ENSA Fès, Rim Ben Moussa et Khadija Alaoui Mrani, enc
 
 ## Où on en est
 - Le projet dure 6 semaines. Les semaines 1 (cadrage), 2 (application de bout en bout, PR #34) et 3 (Docker + CI) sont faites.
+- Semaine 4 (Kubernetes) : `k8s/` (manifests bruts) et `helm/coworking/` (chart), branches `infra/k8s-base` → `infra/k8s-config` → `infra/helm`.
+- Semaine 5 (monitoring) : 5 branches empilées sur `infra/helm` : `monitoring/metrics` → `monitoring/metriques-metier` → `monitoring/dashboards` → `monitoring/alertes` → `monitoring/notifications-logs` → `docs/semaine-5`. Détails dans `docs/semaine-5.md` et `monitoring/README.md`.
 - Semaine 3 livrée par 5 PR empilées, à fusionner dans l'ordre : #35 Dockerfiles → #36 docker-compose → #37 CI → #38 Sonar/Trivy/GHCR → docs. Vérifie leur état avec `gh pr list --state all`. Détails dans `docs/semaine-3.md`.
-- Semaine 4 : Kubernetes. Semaines 5-6 : monitoring, alertes, tests de charge, démo.
+- Semaine 6 : tests de charge, démo.
 - Il n'y a pas de branche `develop`. On suit GitHub Flow (voir CONTRIBUTING.md) :
   - branches `feat/`, `fix/`, `infra/`, `ci/`, `monitoring/`, `docs/` ;
   - commits `type: description` ;
@@ -18,7 +20,7 @@ Projet DevOps de binôme (ENSA Fès, Rim Ben Moussa et Khadija Alaoui Mrani, enc
   - .NET 10, solution `CoworkingBooking.slnx` (nouveau format du SDK 10).
   - `src/CoworkingBooking.Api` : ASP.NET Core Web API avec Controllers, EF Core 10 + Npgsql, noms en snake_case (EFCore.NamingConventions), JWT, Swashbuckle.
   - Dossiers : `Controllers/` (minces), `Services/` (toute la logique métier), `Data/` (AppDbContext, SeedData, AdminSeeder, Migrations/InitialCreate), `Models/`, `DTOs/`.
-  - `tests/CoworkingBooking.Tests` : xUnit, EF Core InMemory, FakeTimeProvider ; 107 tests, environ 95 % de couverture sur Services/ ; `coverlet.runsettings` exclut les migrations.
+  - `tests/CoworkingBooking.Tests` : xUnit, EF Core InMemory, FakeTimeProvider ; 112 tests, environ 95 % de couverture sur Services/ ; `coverlet.runsettings` exclut les migrations.
 - **frontend/** :
   - React 19 + Vite 8 + TypeScript 7, React Router 7, Axios, CSS modules plus `index.css` global, lint `oxlint`.
   - Fichiers : `src/api.ts` (Axios, URL dans `VITE_API_URL`, jeton JWT en localStorage), `src/useApi.ts`, `src/auth.tsx` + `src/authContext.ts`, `src/format.ts`, `src/pages/`, `src/pages/admin/`.
@@ -28,7 +30,10 @@ Projet DevOps de binôme (ENSA Fès, Rim Ben Moussa et Khadija Alaoui Mrani, enc
   - `frontend/Dockerfile` : node:24-alpine → nginx-unprivileged:1.30-alpine (uid 101, port 8080), `apk upgrade` pour Trivy. Build avec `VITE_API_URL` vide : le frontend appelle `/api` et Nginx relaie vers `BACKEND_URL` (défaut `http://backend:8080`, modèle `frontend/nginx/default.conf.template`). Sous Kubernetes, il faut le nom DNS complet du Service.
   - `docker-compose.yml` : db → backend → frontend avec healthchecks ; `.env` à la racine (modèle `.env.example` : POSTGRES_*, JWT_KEY, ADMIN_*, ports), traduit en variables ASP.NET Core par compose.
 - **CI** (`.github/workflows/ci.yml`, à chaque push) : jobs backend et frontend → images (build + Trivy CRITICAL, action épinglée par SHA) → push `ghcr.io/rimbenmoussa/coworking-booking-{backend,frontend}:<sha>` sur main uniquement ; job SonarCloud sauté si le secret `SONAR_TOKEN` manque.
-- **k8s/, monitoring/** : encore vides (`.gitkeep`).
+- **Monitoring** (`monitoring/`, activé par `monitoring.enabled=true` dans le chart) :
+  - `/metrics` (prometheus-net, métriques HTTP sur `/api` seulement) et métriques métier `coworking_*` (`Services/BusinessMetrics.cs`) : compteurs par pod (`sum`), jauges relues en base à chaque scrape (`max`) ;
+  - kube-prometheus-stack (namespace `monitoring`), ServiceMonitor, PrometheusRule (6 alertes), AlertmanagerConfig (Discord + email, Secret `alertmanager-notifications`), dashboards Grafana en ConfigMap ;
+  - logs Serilog en JSON (texte en Development), collectés par Alloy vers Loki.
 
 ## Règles métier essentielles (déjà implémentées)
 - **8 espaces en seed avec tarifs en base** (table `tariffs`, modifiables par le gestionnaire) :
@@ -80,7 +85,7 @@ Projet DevOps de binôme (ENSA Fès, Rim Ben Moussa et Khadija Alaoui Mrani, enc
 - Frontend : `cd frontend && npm run dev`, sur http://localhost:5173. `VITE_API_URL` est défini dans `.env.development.local`, copié depuis `frontend/.env.example`.
 - Tout en Docker : `cp .env.example .env` puis `docker compose up --build` (http://localhost:8080). Sur ce PC, le port 8080 est déjà pris par un autre projet : utiliser `FRONTEND_PORT=8088` dans `.env`.
 - Gestionnaire de développement : `gestionnaire@coworking.local` / `Gestion2026!`.
-- Vérifications avant chaque PR : `dotnet test` (107 tests), `npm run build` et `npm run lint` (0 avertissement attendu).
+- Vérifications avant chaque PR : `dotnet test` (112 tests), `npm run build` et `npm run lint` (0 avertissement attendu).
 - **Piège Windows :** si une API ou un Vite tourne encore, `dotnet build` échoue (exe verrouillé) ou Vite ne trouve pas son port. Arrête le processus avant de relancer.
 
 ## Points ouverts
