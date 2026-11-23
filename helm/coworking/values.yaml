@@ -59,3 +59,8 @@ ingress:
 monitoring:
   enabled: false
   scrapeInterval: 15s
+  # Seuils des alertes (templates/prometheusrule.yaml).
+  alerts:
+    errorRatePercent: 5      # part des réponses 5xx sur 5 min
+    latencyP95Seconds: 1     # p95 de la durée des requêtes /api sur 5 min
+    noShowsPerHour: 5        # no-shows sur la dernière heure

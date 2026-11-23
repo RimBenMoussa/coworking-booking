@@ -95,3 +95,18 @@ Chargés automatiquement : le chart crée une ConfigMap `coworking-dashboards` a
 Les métriques d'infrastructure viennent de kube-prometheus-stack : `container_*` (kubelet/cAdvisor) et `kube_*` (kube-state-metrics).
 
 Modifier un dashboard : l'éditer dans Grafana, *Export → Export as JSON*, remplacer le fichier dans `helm/coworking/dashboards/`, puis `helm upgrade`.
+
+## Alertes (`helm/coworking/templates/prometheusrule.yaml`)
+
+Seuils réglables dans `values.yaml` (`monitoring.alerts`). État des alertes : Prometheus, onglet *Alerts* (inactive → pending → firing).
+
+| Alerte | Condition | Pendant | Gravité |
+|---|---|---|---|
+| `BackendDown` | aucun pod backend lisible par Prometheus | 1 min | critical |
+| `DatabaseDown` | check `/ready` à 0 ou pod `postgres-0` pas prêt | 1 min | critical |
+| `HighErrorRate` | plus de 5 % de réponses 5xx sur 5 min | 2 min | warning |
+| `HighLatency` | p95 des requêtes `/api` au-dessus de 1 s | 2 min | warning |
+| `OpenSpaceFull` | 17 places sur 17 occupées ou réservées | 1 min | info |
+| `NoShowSpike` | 5 no-shows ou plus sur la dernière heure | immédiat | warning |
+
+`for` évite de réveiller quelqu'un pour un incident de quelques secondes (un pod qui redémarre, par exemple).

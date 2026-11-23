@@ -1,0 +1,87 @@
+{{- if .Values.monitoring.enabled }}
+# Règles d'alerte évaluées par Prometheus toutes les 15 s.
+# Une alerte passe "pending" dès que l'expression renvoie un résultat, puis "firing" si elle
+# reste vraie pendant la durée "for" ; Prometheus l'envoie alors à Alertmanager (Discord, email).
+# Dans les annotations, {{`{{ $value }}`}} est la valeur mesurée (écrit {{"{{`...`}}"}} pour que Helm ne l'interprète pas).
+{{- $a := .Values.monitoring.alerts }}
+{{- $ns := printf "namespace=\"%s\"" .Release.Namespace }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: coworking-alertes
+  labels:
+    {{- include "coworking.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: coworking.disponibilite
+      rules:
+        # Aucun pod backend lisible : tous arrêtés (absent) ou tous injoignables (up = 0).
+        - alert: BackendDown
+          expr: sum(up{ {{- $ns }}, job="backend"}) == 0 or absent(up{ {{- $ns }}, job="backend"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "API coworking indisponible"
+            description: "Aucun pod backend ne répond depuis 1 minute : les clients ne peuvent plus réserver."
+
+        # PostgreSQL injoignable vu par l'API (check /ready) ou pod postgres pas prêt.
+        - alert: DatabaseDown
+          expr: >-
+            min(aspnetcore_healthcheck_status{ {{- $ns }}, name="postgresql"}) == 0
+            or kube_statefulset_status_replicas_ready{ {{- $ns }}, statefulset="postgres"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Base PostgreSQL indisponible"
+            description: "L'API n'arrive plus à joindre PostgreSQL depuis 1 minute : réservations et check-in impossibles."
+
+    - name: coworking.performance
+      rules:
+        - alert: HighErrorRate
+          expr: >-
+            100 * sum(rate(http_requests_received_total{ {{- $ns }}, job="backend", code=~"5.."}[5m]))
+            / sum(rate(http_requests_received_total{ {{- $ns }}, job="backend"}[5m]))
+            > {{ $a.errorRatePercent }}
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Trop d'erreurs 5xx sur l'API"
+            description: {{`"{{ $value | printf \"%.1f\" }} % des requêtes /api finissent en erreur 5xx (seuil`}} {{ $a.errorRatePercent }} %)."
+
+        - alert: HighLatency
+          expr: >-
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{ {{- $ns }}, job="backend"}[5m])))
+            > {{ $a.latencyP95Seconds }}
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "API lente (p95)"
+            description: {{`"95 % des requêtes répondent en moins de {{ $value | humanizeDuration }}, au-delà du seuil de`}} {{ $a.latencyP95Seconds }} s."
+
+    - name: coworking.metier
+      rules:
+        # Toutes les places de l'Open Space sont occupées ou réservées : prévenir l'accueil.
+        - alert: OpenSpaceFull
+          expr: >-
+            max by (espace) (coworking_places_occupees{ {{- $ns }}, espace="Open Space"})
+            >= max by (espace) (coworking_places_total{ {{- $ns }}, espace="Open Space"})
+          for: 1m
+          labels:
+            severity: info
+          annotations:
+            summary: "Open Space complet"
+            description: {{`"Les {{ $value }} places de l'Open Space sont occupées ou réservées : les nouvelles réservations sont refusées."`}}
+
+        # Beaucoup de clients qui ne viennent pas : problème de communication, de rappel, ou abus.
+        - alert: NoShowSpike
+          expr: sum(increase(coworking_no_shows_total{ {{- $ns }}}[1h])) >= {{ $a.noShowsPerHour }}
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pic de no-shows"
+            description: {{`"{{ $value | printf \"%.0f\" }} réservations non présentées sur la dernière heure (seuil`}} {{ $a.noShowsPerHour }})."
+{{- end }}
