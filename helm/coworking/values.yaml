@@ -1,0 +1,55 @@
+# Valeurs par défaut du chart. Chaque valeur peut être surchargée :
+#   - avec un fichier :  helm upgrade --install ... -f values-minikube.yaml
+#   - en ligne :         helm upgrade --install ... --set image.tag=<sha>
+# Les secrets ne sont PAS ici : voir "existingSecret" plus bas.
+
+# Images publiées par la CI sur GitHub Container Registry :
+#   <registry>/coworking-booking-backend:<tag> et <registry>/coworking-booking-frontend:<tag>
+image:
+  registry: ghcr.io/rimbenmoussa
+  # Le pipeline de CD passe le SHA du commit déployé ; "latest" sert aux essais manuels.
+  tag: latest
+  pullPolicy: IfNotPresent
+  # Nécessaire seulement si les paquets GHCR sont privés (Secret de type docker-registry).
+  pullSecrets: []
+  # - name: ghcr
+
+# Secret Kubernetes créé à la main, une seule fois, hors du dépôt (voir README.md).
+# Clés attendues : POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, JWT_KEY, ADMIN_EMAIL, ADMIN_PASSWORD.
+existingSecret: coworking-secrets
+
+backend:
+  replicas: 2
+  config:
+    ASPNETCORE_ENVIRONMENT: Production
+    Database__MigrateOnStartup: "true"
+    Swagger__Enabled: "false"
+  resources:
+    requests: { cpu: 100m, memory: 160Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  # HorizontalPodAutoscaler. Quand il est activé, c'est lui qui fixe le nombre de réplicas.
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+frontend:
+  replicas: 1
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 64Mi }
+
+postgres:
+  image: postgres:17
+  storage: 1Gi
+  # Vide = classe de stockage par défaut du cluster (minikube : "standard").
+  storageClassName: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+ingress:
+  enabled: true
+  className: nginx
+  host: coworking.local

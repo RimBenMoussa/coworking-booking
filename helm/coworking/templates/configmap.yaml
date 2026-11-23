@@ -1,0 +1,25 @@
+# Configuration non secrète, injectée en variables d'environnement (envFrom).
+# Les pods portent un "checksum" de ce fichier (voir backend.yaml) : quand une valeur change,
+# helm upgrade redémarre automatiquement les pods pour qu'ils la relisent.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  labels:
+    {{- include "coworking.labels" . | nindent 4 }}
+data:
+  {{- range $key, $value := .Values.backend.config }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+  # Origine autorisée par CORS : l'adresse publique de l'application.
+  Frontend__Url: {{ printf "http://%s" .Values.ingress.host | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  labels:
+    {{- include "coworking.labels" . | nindent 4 }}
+data:
+  # Nom DNS complet du Service backend : le résolveur de Nginx ne complète pas les noms courts.
+  BACKEND_URL: {{ printf "http://backend.%s.svc.cluster.local:8080" .Release.Namespace | quote }}

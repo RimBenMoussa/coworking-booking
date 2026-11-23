@@ -1,0 +1,9 @@
+Application déployée dans le namespace {{ .Release.Namespace }} (images : {{ .Values.image.tag }}).
+
+  kubectl get pods -n {{ .Release.Namespace }}
+  kubectl get hpa -n {{ .Release.Namespace }}
+
+{{- if .Values.ingress.enabled }}
+Adresse : http://{{ .Values.ingress.host }}
+(minikube sous Windows : "127.0.0.1 {{ .Values.ingress.host }}" dans le fichier hosts, et "minikube tunnel" ouvert.)
+{{- end }}

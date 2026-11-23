@@ -1,0 +1,94 @@
+# API ASP.NET Core : Deployment (2 réplicas minimum) + Service ClusterIP.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels:
+    app: backend
+    {{- include "coworking.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.backend.autoscaling.enabled }}
+  # Sans HPA, le nombre de réplicas est fixe. Avec le HPA, on ne l'écrit pas ici :
+  # sinon chaque helm upgrade remettrait 2 pods, même en pleine montée en charge.
+  replicas: {{ .Values.backend.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: backend
+  # Mise à jour sans coupure : un nouveau pod démarre, un ancien n'est arrêté
+  # que quand le nouveau répond sur /ready.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: backend
+        {{- include "coworking.labels" . | nindent 8 }}
+      annotations:
+        # Change quand la ConfigMap change : les pods sont alors recréés.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true   # utilisateur "app" de l'image .NET
+      containers:
+        - name: backend
+          image: {{ include "coworking.image" (dict "root" . "name" "backend") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: backend-config
+          env:
+            {{- include "coworking.secretEnv" (dict "root" . "env" "POSTGRES_USER" "key" "POSTGRES_USER") | nindent 12 }}
+            {{- include "coworking.secretEnv" (dict "root" . "env" "POSTGRES_PASSWORD" "key" "POSTGRES_PASSWORD") | nindent 12 }}
+            {{- include "coworking.secretEnv" (dict "root" . "env" "POSTGRES_DB" "key" "POSTGRES_DB") | nindent 12 }}
+            # $(VARIABLE) : Kubernetes remplace par les valeurs lues juste au-dessus.
+            - name: ConnectionStrings__Default
+              value: Host=postgres;Port=5432;Database=$(POSTGRES_DB);Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)
+            {{- include "coworking.secretEnv" (dict "root" . "env" "Jwt__Key" "key" "JWT_KEY") | nindent 12 }}
+            {{- include "coworking.secretEnv" (dict "root" . "env" "Admin__Email" "key" "ADMIN_EMAIL") | nindent 12 }}
+            {{- include "coworking.secretEnv" (dict "root" . "env" "Admin__Password" "key" "ADMIN_PASSWORD") | nindent 12 }}
+          # startup : jusqu'à 2 min pour démarrer (migrations), puis liveness prend le relais.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          # liveness : le processus répond, sinon redémarrage du conteneur.
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # readiness : PostgreSQL joignable, sinon le pod est retiré du Service.
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels:
+    app: backend
+    {{- include "coworking.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

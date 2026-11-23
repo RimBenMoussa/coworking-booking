@@ -1,0 +1,8 @@
+apiVersion: v2
+name: coworking
+description: Réservation d'un espace de coworking à Fès (API ASP.NET Core, frontend React, PostgreSQL)
+type: application
+# Version du chart (à augmenter quand les templates changent).
+version: 0.1.0
+# Version de l'application : la CI la remplace par le SHA du commit (--set image.tag=...).
+appVersion: "latest"
