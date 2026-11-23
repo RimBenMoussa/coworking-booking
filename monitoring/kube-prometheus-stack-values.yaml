@@ -1,0 +1,79 @@
+# Valeurs de kube-prometheus-stack (Prometheus + Alertmanager + Grafana + operator),
+# réglées pour tenir dans un minikube de 3,5 Go à côté de l'application.
+#
+#   helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --version 93.9.0 `
+#     -n monitoring -f monitoring/kube-prometheus-stack-values.yaml --wait
+#
+# Aucun secret ici : le mot de passe Grafana est dans le Secret "grafana-admin" créé à la main (README).
+
+# Les composants du plan de contrôle ne sont pas joignables sous minikube :
+# on ne les surveille pas, sinon ils apparaîtraient "down" en permanence.
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }
+# node-exporter (métriques de la machine hôte) est inutile ici : CPU et mémoire des pods
+# viennent du kubelet (cAdvisor), l'état des pods de kube-state-metrics.
+nodeExporter: { enabled: false }
+
+# Pas les ~150 règles d'alerte génériques : seulement nos 6 alertes (PrometheusRule du chart coworking).
+defaultRules:
+  create: false
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 3d
+    # Par défaut, Prometheus ne lit que les ServiceMonitor/PrometheusRule portant le label
+    # "release: monitoring". "false" = il les prend tous, dans tous les namespaces.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 300Mi }
+      limits: { memory: 700Mi }
+
+alertmanager:
+  alertmanagerSpec:
+    # Les routes (Discord, email) sont dans l'AlertmanagerConfig du chart coworking.
+    # "None" : Alertmanager n'ajoute pas de filtre automatique sur le namespace.
+    alertmanagerConfigMatcherStrategy:
+      type: None
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 96Mi }
+
+grafana:
+  # Nos deux dashboards (Application, Infrastructure) remplacent la trentaine de dashboards fournis.
+  defaultDashboardsEnabled: false
+  admin:
+    existingSecret: grafana-admin   # clés admin-user et admin-password
+  # Le sidecar charge automatiquement toute ConfigMap portant le label grafana_dashboard=1,
+  # quel que soit son namespace (les dashboards sont dans le chart coworking).
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+  # Logs : Loki, installé à part (monitoring/loki-values.yaml).
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki.monitoring.svc.cluster.local:3100
+      access: proxy
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 96Mi }
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 20m, memory: 48Mi }
+    limits: { memory: 128Mi }

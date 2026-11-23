@@ -53,3 +53,9 @@ ingress:
   enabled: true
   className: nginx
   host: coworking.local
+
+# Monitoring (semaine 5). À activer seulement quand kube-prometheus-stack est installé
+# dans le cluster (voir monitoring/README.md) : il fournit les types ServiceMonitor et PrometheusRule.
+monitoring:
+  enabled: false
+  scrapeInterval: 15s

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -78,8 +79,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // /health : le processus répond (liveness). /ready : la base PostgreSQL est joignable (readiness Kubernetes).
+// ForwardToPrometheus : le résultat des checks devient aussi une métrique,
+// aspnetcore_healthcheck_status{name="postgresql"} (1 = OK, 0 = KO), utilisée par l'alerte "base indisponible".
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AppDbContext>("postgresql", tags: ["ready"]);
+    .AddDbContextCheck<AppDbContext>("postgresql", tags: ["ready"])
+    .ForwardToPrometheus();
+
+// Métriques Prometheus : on garde celles du processus (CPU, mémoire, GC) et on coupe
+// les EventCounters et Meters .NET, qui doubleraient les métriques HTTP et chargeraient Prometheus.
+Metrics.SuppressDefaultMetrics(new SuppressDefaultMetricOptions
+{
+    SuppressEventCounters = true,
+    SuppressMeters = true
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -119,6 +131,10 @@ if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
     app.UseSwaggerUI();
 }
 
+// Métriques HTTP (http_requests_received_total, http_request_duration_seconds) sur les appels /api seulement :
+// les sondes /health et /ready, appelées toutes les 5 s par Kubernetes, fausseraient req/s et latence.
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"), api => api.UseHttpMetrics());
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -126,6 +142,8 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+// /metrics : lu par Prometheus toutes les 15 s. Non exposé à l'extérieur : Nginx ne relaie que /api.
+app.MapMetrics();
 
 app.Run();
 
