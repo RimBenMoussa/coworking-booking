@@ -7,7 +7,8 @@ Projet DevOps de binôme (ENSA Fès, Rim Ben Moussa et Khadija Alaoui Mrani, enc
 - Semaine 4 (Kubernetes) : `k8s/` (manifests bruts) et `helm/coworking/` (chart), branches `infra/k8s-base` → `infra/k8s-config` → `infra/helm`.
 - Semaine 5 (monitoring) : 5 branches empilées sur `infra/helm` : `monitoring/metrics` → `monitoring/metriques-metier` → `monitoring/dashboards` → `monitoring/alertes` → `monitoring/notifications-logs` → `docs/semaine-5`. Détails dans `docs/semaine-5.md` et `monitoring/README.md`.
 - Semaine 3 livrée par 5 PR empilées, à fusionner dans l'ordre : #35 Dockerfiles → #36 docker-compose → #37 CI → #38 Sonar/Trivy/GHCR → docs. Vérifie leur état avec `gh pr list --state all`. Détails dans `docs/semaine-3.md`.
-- Semaine 6 : tests de charge, démo.
+- Semaine 6 (fiabilisation) : 3 branches empilées sur `docs/semaine-5` : `infra/test-charge` (k6 `tests/charge/`, correctifs du chart) → `infra/rollback-sauvegarde` (`ops/sauvegarder.ps1`, `ops/restaurer.ps1`, rollback dans le README du chart) → `docs/semaine-6`. Résultats mesurés dans `docs/semaine-6.md`. Restent : README final, runbook, rapport, slides, répétition.
+- Ce PC (i3 2 cœurs, 8 Go) sature avec minikube + monitoring : fermer les autres applications avant un essai ; ne jamais `kubectl patch` une ressource du chart (conflit Helm 4).
 - Il n'y a pas de branche `develop`. On suit GitHub Flow (voir CONTRIBUTING.md) :
   - branches `feat/`, `fix/`, `infra/`, `ci/`, `monitoring/`, `docs/` ;
   - commits `type: description` ;
