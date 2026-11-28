@@ -27,6 +27,8 @@ appsettings.Local.json
 *.key
 secrets/
 kubeconfig*
+# Sauvegardes PostgreSQL (ops/sauvegarder.ps1) : données clients
+sauvegardes/
 
 # --- Kubernetes / Helm ---
 *.tgz

@@ -65,7 +65,29 @@ kubectl get pods -n coworking
 ```
 
 `upgrade --install` installe la première fois, puis met à jour : c'est la commande lancée par le pipeline de CD.
-Revenir à la version précédente : `helm rollback coworking -n coworking`. Historique : `helm history coworking -n coworking`.
+
+Ne jamais modifier à la main (`kubectl patch`, `kubectl edit`) une ressource créée par le chart : Helm 4 refuse ensuite la mise à jour (« conflict with kubectl-patch »). On change `values.yaml` ou on passe `--set`. Pour reprendre la main après une modification manuelle : ajouter `--force-conflicts` une fois.
+
+## Revenir en arrière (rollback)
+
+Chaque `helm upgrade` crée une révision numérotée ; Helm garde la configuration complète de chacune.
+
+```powershell
+# 1. Une mauvaise version est déployée (ici un tag d'image qui n'existe pas)
+helm upgrade coworking helm/coworking -n coworking --reuse-values --set image.tag=v-cassee --wait --timeout 2m
+#    -> "UPGRADE FAILED ... context deadline exceeded" ; les nouveaux pods restent en ImagePullBackOff
+
+# 2. Constater : la révision est marquée "failed"
+helm history coworking -n coworking
+kubectl get pods -n coworking
+
+# 3. Revenir à la dernière révision saine (numéro lu dans l'historique)
+helm rollback coworking <revision> -n coworking --wait
+```
+
+Le rollback ne réécrit pas l'historique : il crée une **nouvelle** révision (« Rollback to 6 »), ce qui garde la trace de l'incident.
+
+Pendant tout l'incident, les clients ne voient rien : avec `maxUnavailable: 0`, Kubernetes n'arrête un ancien pod que lorsqu'un nouveau est prêt. Le nouveau ne l'est jamais, donc les anciens continuent de servir. Résultats mesurés : voir `docs/semaine-6.md`.
 
 ## 3. Ouvrir l'application
 
