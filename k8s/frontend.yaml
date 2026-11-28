@@ -23,7 +23,8 @@ spec:
         app: frontend
     spec:
       securityContext:
-        runAsNonRoot: true          # nginx-unprivileged : uid 101
+        runAsNonRoot: true
+        runAsUser: 101              # numéro de l'utilisateur nginx : Kubernetes refuse un nom ("USER nginx")
       containers:
         - name: frontend
           image: ghcr.io/rimbenmoussa/coworking-booking-frontend:latest

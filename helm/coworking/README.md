@@ -51,8 +51,9 @@ Sinon, créer un Secret `docker-registry` nommé `ghcr` et ajouter `--set image.
 Pour tester une version locale sans GHCR, construire l'image directement dans minikube :
 
 ```powershell
-minikube image build -t ghcr.io/rimbenmoussa/coworking-booking-backend:dev backend
-minikube image build -t ghcr.io/rimbenmoussa/coworking-booking-frontend:dev frontend
+# "-f Dockerfile" est nécessaire : sans lui, minikube 1.39 ne trouve pas le Dockerfile sous Windows.
+minikube image build -t ghcr.io/rimbenmoussa/coworking-booking-backend:dev -f Dockerfile ./backend
+minikube image build -t ghcr.io/rimbenmoussa/coworking-booking-frontend:dev -f Dockerfile ./frontend
 # puis installer avec --set image.tag=dev
 ```
 

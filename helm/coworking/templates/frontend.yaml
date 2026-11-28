@@ -29,7 +29,10 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       securityContext:
-        runAsNonRoot: true   # nginx-unprivileged : uid 101
+        runAsNonRoot: true
+        # L'image déclare "USER nginx" (un nom) : Kubernetes ne peut pas vérifier qu'un nom
+        # n'est pas root, il lui faut le numéro. 101 = utilisateur nginx de nginx-unprivileged.
+        runAsUser: 101
       containers:
         - name: frontend
           image: {{ include "coworking.image" (dict "root" . "name" "frontend") }}
