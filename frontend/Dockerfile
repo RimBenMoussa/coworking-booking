@@ -22,13 +22,21 @@ RUN npm run build
 # ---------- Étape 2 : Nginx ----------
 # Variante "unprivileged" : Nginx tourne sans root et écoute sur le port 8080.
 # Branche "stable" de Nginx (versions paires) : celle recommandée en production.
-FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
+# Variante "slim" : Nginx seul, sans modules (njs, xslt...) que notre config n'utilise pas.
+FROM nginxinc/nginx-unprivileged:1.30-alpine-slim AS runtime
 
-# Applique les correctifs de sécurité Alpine publiés après l'image de base
-# (sinon le scan Trivy de la CI échoue sur des failles déjà corrigées).
+# Applique les correctifs de sécurité publiés après l'image de base
+# (sinon le scan Trivy de la CI échoue sur des failles déjà corrigées) :
+# - paquets Alpine : apk upgrade ;
+# - Nginx lui-même : dernière version 1.30.x depuis le dépôt officiel nginx.org
+#   (l'image fige la version de Nginx, apk upgrade seul ne la met pas à jour).
 # Le temps de la mise à jour on repasse root, puis on revient à l'utilisateur nginx (uid 101).
 USER root
-RUN apk upgrade --no-cache
+RUN wget -qO /etc/apk/keys/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub \
+    && apk upgrade --no-cache \
+    && apk add --no-cache --upgrade \
+       -X "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" nginx \
+    && nginx -v
 USER nginx
 
 # Adresse du backend vue depuis Nginx. "backend" = nom du service dans docker-compose.
