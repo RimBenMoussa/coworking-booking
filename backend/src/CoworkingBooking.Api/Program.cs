@@ -10,6 +10,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Prometheus;
+using Serilog;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -26,6 +30,23 @@ builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));
 
 var frontendUrls = (config["Frontend:Url"] ?? "http://localhost:5173")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+// --- Logs (Serilog) ---
+// En conteneur : une ligne JSON par événement sur la sortie standard. Alloy la lit dans les logs du pod
+// et l'envoie à Loki, où l'on filtre sur les propriétés ({Code}, {Space}...) : {app="backend"} | json | Code="CW-7K3P9".
+// En développement (dotnet run) : texte lisible. Forcer un format avec Logging__Json=true ou false.
+var jsonLogs = config.GetValue("Logging:Json", !builder.Environment.IsDevelopment());
+builder.Services.AddSerilog(logger =>
+{
+    logger.MinimumLevel.Information()
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+        .Enrich.FromLogContext();
+    if (jsonLogs)
+        logger.WriteTo.Console(new RenderedCompactJsonFormatter());
+    else
+        logger.WriteTo.Console();
+});
 
 // --- Base de données ---
 builder.Services.AddDbContext<AppDbContext>(options => options
@@ -45,6 +66,7 @@ builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<ContactService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<NoShowService>();
+builder.Services.AddScoped<BusinessMetricsService>();
 builder.Services.AddHostedService<NoShowBackgroundService>();
 
 // --- API ---
@@ -78,8 +100,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // /health : le processus répond (liveness). /ready : la base PostgreSQL est joignable (readiness Kubernetes).
+// ForwardToPrometheus : le résultat des checks devient aussi une métrique,
+// aspnetcore_healthcheck_status{name="postgresql"} (1 = OK, 0 = KO), utilisée par l'alerte "base indisponible".
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AppDbContext>("postgresql", tags: ["ready"]);
+    .AddDbContextCheck<AppDbContext>("postgresql", tags: ["ready"])
+    .ForwardToPrometheus();
+
+// Métriques Prometheus : on garde celles du processus (CPU, mémoire, GC) et on coupe
+// les EventCounters et Meters .NET, qui doubleraient les métriques HTTP et chargeraient Prometheus.
+Metrics.SuppressDefaultMetrics(new SuppressDefaultMetricOptions
+{
+    SuppressEventCounters = true,
+    SuppressMeters = true
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -108,6 +141,7 @@ if (config.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 await AdminSeeder.EnsureAdminAsync(app.Services);
+BusinessMetricsService.Register(app.Services);
 
 // --- Pipeline HTTP ---
 app.UseExceptionHandler();
@@ -119,6 +153,10 @@ if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
     app.UseSwaggerUI();
 }
 
+// Métriques HTTP (http_requests_received_total, http_request_duration_seconds) sur les appels /api seulement :
+// les sondes /health et /ready, appelées toutes les 5 s par Kubernetes, fausseraient req/s et latence.
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"), api => api.UseHttpMetrics());
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -126,6 +164,8 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+// /metrics : lu par Prometheus toutes les 15 s. Non exposé à l'extérieur : Nginx ne relaie que /api.
+app.MapMetrics();
 
 app.Run();
 

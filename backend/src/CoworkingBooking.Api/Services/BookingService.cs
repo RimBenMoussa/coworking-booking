@@ -62,6 +62,7 @@ public class BookingService(
         db.Bookings.Add(booking);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        BusinessMetrics.CountReservation(space);
 
         logger.LogInformation(
             "Réservation créée {Code} : {Space}, arrivée {Arrival}, statut {Status}, abonné {IsSubscriber}",

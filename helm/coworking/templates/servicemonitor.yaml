@@ -1,0 +1,20 @@
+{{- if .Values.monitoring.enabled }}
+# ServiceMonitor : demande à Prometheus (installé par kube-prometheus-stack) de lire
+# GET /metrics sur chaque pod derrière le Service "backend", toutes les 15 s.
+# Ce type de ressource n'existe que si kube-prometheus-stack est installé (CRD), d'où monitoring.enabled.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend
+  labels:
+    app: backend
+    {{- include "coworking.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  endpoints:
+    - port: http          # nom du port du Service backend
+      path: /metrics
+      interval: {{ .Values.monitoring.scrapeInterval }}
+{{- end }}

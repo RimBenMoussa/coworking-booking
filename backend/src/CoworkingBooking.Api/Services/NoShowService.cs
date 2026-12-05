@@ -26,6 +26,7 @@ public class NoShowService(AppDbContext db, TimeProvider clock, ILogger<NoShowSe
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        late.ForEach(BusinessMetrics.CountNoShow);
         return late.Count;
     }
 }

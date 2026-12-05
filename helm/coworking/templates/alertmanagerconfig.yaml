@@ -1,0 +1,51 @@
+{{- if .Values.monitoring.enabled }}
+{{- $n := .Values.monitoring.notifications }}
+# Où Alertmanager envoie les alertes de l'application :
+#   - toutes les alertes          -> salon Discord de l'équipe
+#   - les alertes "critical"      -> Discord + email (backend ou base indisponible)
+# L'URL du webhook Discord et le mot de passe SMTP sont dans le Secret {{ $n.secretName }},
+# créé à la main (monitoring/README.md) : jamais dans le dépôt.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: coworking-notifications
+  labels:
+    {{- include "coworking.labels" . | nindent 4 }}
+spec:
+  route:
+    receiver: equipe
+    groupBy: ["alertname"]
+    groupWait: 10s         # attendre 10 s pour regrouper les alertes qui arrivent ensemble
+    groupInterval: 1m
+    repeatInterval: 4h     # rappel si le problème dure
+    routes:
+      - receiver: equipe-critique
+        matchers:
+          - name: severity
+            value: critical
+  receivers:
+    - name: equipe
+      {{- if $n.discord.enabled }}
+      discordConfigs:
+        {{- include "coworking.discordConfig" . | nindent 8 }}
+      {{- end }}
+    - name: equipe-critique
+      {{- if $n.discord.enabled }}
+      discordConfigs:
+        {{- include "coworking.discordConfig" . | nindent 8 }}
+      {{- end }}
+      {{- if $n.email.enabled }}
+      emailConfigs:
+        - to: {{ $n.email.to | quote }}
+          from: {{ $n.email.from | quote }}
+          smarthost: {{ $n.email.smarthost | quote }}
+          authUsername: {{ $n.email.username | quote }}
+          authPassword:
+            name: {{ $n.secretName }}
+            key: smtp-password
+          sendResolved: true
+          headers:
+            - key: Subject
+              value: {{`'[Coworking] {{ if eq .Status "firing" }}ALERTE{{ else }}RÉSOLU{{ end }} : {{ .CommonAnnotations.summary }}'`}}
+      {{- end }}
+{{- end }}

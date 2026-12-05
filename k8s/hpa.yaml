@@ -1,0 +1,24 @@
+# HorizontalPodAutoscaler : ajuste le nombre de pods backend selon la charge CPU.
+#   - jamais moins de 2 (haute disponibilité), jamais plus de 5 ;
+#   - cible : 70 % du CPU demandé (requests.cpu = 100m, donc environ 70m par pod en moyenne).
+# Le HPA lit les mesures de metrics-server (minikube addons enable metrics-server).
+# Suivre :  kubectl get hpa -n coworking -w
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+  namespace: coworking
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

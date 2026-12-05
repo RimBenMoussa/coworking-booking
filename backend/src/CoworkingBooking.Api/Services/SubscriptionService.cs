@@ -42,6 +42,7 @@ public class SubscriptionService(AppDbContext db, TimeProvider clock, ILogger<Su
         };
         db.Subscriptions.Add(subscription);
         await db.SaveChangesAsync();
+        BusinessMetrics.CountSubscriptionRequest();
 
         logger.LogInformation("Demande d'abonnement {Id} pour le {Start}", subscription.Id, start);
         return subscription;

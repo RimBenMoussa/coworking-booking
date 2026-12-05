@@ -1,0 +1,22 @@
+{{- if .Values.ingress.enabled }}
+# http://<host> -> Service frontend. Nginx (dans le pod frontend) relaie /api au backend.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: coworking
+  labels:
+    {{- include "coworking.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http
+{{- end }}

@@ -1,0 +1,95 @@
+# PostgreSQL 17 : 1 seul pod, données sur un volume persistant (PVC).
+#
+# StatefulSet plutôt que Deployment : chaque pod garde le même nom (postgres-0) et le même
+# volume, même s'il est supprimé puis recréé. C'est le type prévu pour une base de données.
+# Le volume est créé à partir de "volumeClaimTemplates" : PVC data-postgres-0.
+# Il n'est PAS supprimé avec le StatefulSet : les réservations survivent à un redéploiement.
+#
+# Identifiants lus dans le Secret "coworking-secrets" (voir k8s/README.md).
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: coworking
+  labels:
+    app: postgres
+spec:
+  # Service "headless" (sans IP virtuelle), exigé par le StatefulSet.
+  # Le backend joint la base par le nom DNS postgres.coworking.svc.cluster.local.
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: coworking
+  labels:
+    app: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: coworking-secrets, key: POSTGRES_DB }
+            # Sous-dossier du volume : la racine d'un volume peut contenir "lost+found",
+            # et PostgreSQL refuse d'initialiser un dossier non vide.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          # pg_isready : la base accepte les connexions. "sh -c" pour lire les variables.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+            timeoutSeconds: 5       # 1 s par défaut : trop court sur un nœud chargé
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

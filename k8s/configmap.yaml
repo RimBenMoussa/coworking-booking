@@ -1,0 +1,31 @@
+# Configuration NON secrète, injectée en variables d'environnement (envFrom).
+# Changer une valeur :  kubectl apply -f k8s/configmap.yaml
+#                       kubectl rollout restart deployment/backend -n coworking
+# (les variables d'environnement ne sont lues qu'au démarrage du pod).
+#
+# Les valeurs secrètes (mots de passe, clé JWT) sont dans le Secret "coworking-secrets".
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: coworking
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  # Origine autorisée par CORS (le frontend passe par Nginx sur le même domaine, mais
+  # on garde la vraie adresse publique pour un appel direct à l'API).
+  Frontend__Url: http://coworking.local
+  # Crée les tables et le seed au premier démarrage (EF Core pose un verrou :
+  # les 2 réplicas qui démarrent ensemble n'appliquent pas la migration deux fois).
+  Database__MigrateOnStartup: "true"
+  Swagger__Enabled: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: coworking
+data:
+  # Nom DNS complet du Service backend : le résolveur de Nginx ne complète pas
+  # les noms courts comme "backend".
+  BACKEND_URL: http://backend.coworking.svc.cluster.local:8080

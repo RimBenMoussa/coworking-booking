@@ -1,0 +1,8 @@
+# Toutes les ressources de l'application vivent dans le namespace "coworking" :
+# on les liste avec  kubectl get all -n coworking  et on supprime tout d'un coup si besoin.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: coworking
+  labels:
+    app.kubernetes.io/part-of: coworking-booking
