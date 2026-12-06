@@ -30,6 +30,8 @@ spec:
       labels:
         app: backend
     spec:
+      # Le pod n'appelle pas l'API Kubernetes : pas de jeton de compte de service monté (moindre privilège).
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true          # l'image tourne avec l'utilisateur "app" (uid 1654)
       containers:

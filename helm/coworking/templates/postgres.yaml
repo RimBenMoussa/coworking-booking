@@ -34,6 +34,8 @@ spec:
         app: postgres
         {{- include "coworking.labels" . | nindent 8 }}
     spec:
+      # Le pod n'appelle pas l'API Kubernetes : pas de jeton de compte de service monté (moindre privilège).
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}

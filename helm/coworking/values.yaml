@@ -45,9 +45,10 @@ postgres:
   storage: 1Gi
   # Vide = classe de stockage par défaut du cluster (minikube : "standard").
   storageClassName: ""
+  # ephemeral-storage : disque local du conteneur (/tmp, journaux) ; les données sont sur le volume.
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { cpu: "1", memory: 512Mi }
+    requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 1Gi }
 
 ingress:
   enabled: true

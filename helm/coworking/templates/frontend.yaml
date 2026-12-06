@@ -28,6 +28,8 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      # Le pod n'appelle pas l'API Kubernetes : pas de jeton de compte de service monté (moindre privilège).
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         # L'image déclare "USER nginx" (un nom) : Kubernetes ne peut pas vérifier qu'un nom
