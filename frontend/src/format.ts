@@ -49,7 +49,8 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(wallClock(i
 export const formatTime = (iso: string) => timeFormat.format(wallClock(iso))
 export const formatDate = (iso: string) => dateFormat.format(wallClock(iso))
 
-export const formatMoney = (amount: number) => `${amount.toLocaleString('fr-FR')} DH`
+// Espace insécable avant "DH" : le montant et l'unité ne sont jamais coupés en fin de ligne.
+export const formatMoney = (amount: number) => `${amount.toLocaleString('fr-FR')}\u00a0DH`
 
 export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
