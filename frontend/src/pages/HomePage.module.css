@@ -1,34 +1,40 @@
+/* --- En-tête vert nuit avec l'horloge de Fès --- */
+
 .hero {
-  background: linear-gradient(135deg, #3a2a20 0%, #6b3b22 60%, #b4532a 100%);
+  background: var(--color-night);
   color: #fff;
-  padding: 48px 0 40px;
+  padding: 56px 0;
+}
+
+.heroGrid {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+@media (min-width: 880px) {
+  .heroGrid {
+    grid-template-columns: 1.3fr 1fr;
+    gap: 56px;
+  }
+
+  .hero {
+    padding: 88px 0;
+  }
 }
 
 .hero h1 {
-  max-width: 18ch;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1.08;
+  max-width: 16ch;
+  margin-bottom: 20px;
 }
 
-.hero p {
-  max-width: 52ch;
-  color: #f3e7dd;
-  font-size: 1.05rem;
-}
-
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 20px 0 24px;
-  padding: 0;
-  list-style: none;
-}
-
-.pills li {
-  background: rgb(255 255 255 / 14%);
-  border: 1px solid rgb(255 255 255 / 25%);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 0.875rem;
+.heroText {
+  max-width: 50ch;
+  color: #d9e3cf;
+  font-size: 1.1rem;
+  margin-bottom: 28px;
 }
 
 .heroActions {
@@ -37,20 +43,91 @@
   gap: 12px;
 }
 
+.heroActions :global(.btn) {
+  background: var(--color-lichen);
+  border-color: var(--color-lichen);
+  color: var(--color-night);
+}
+
+.heroActions :global(.btn:hover) {
+  background: #fff;
+  border-color: #fff;
+}
+
 .heroActions :global(.btn-secondary) {
   background: transparent;
   color: #fff;
-  border-color: rgb(255 255 255 / 60%);
+  border-color: rgb(255 255 255 / 45%);
 }
 
+.heroActions :global(.btn-secondary:hover) {
+  background: rgb(255 255 255 / 10%);
+  border-color: #fff;
+}
+
+/* L'horloge : l'élément marquant de la page. */
+.clock {
+  border: 1px solid rgb(207 230 184 / 30%);
+  border-radius: 28px;
+  padding: 28px 28px 32px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.clock[data-moment='jour'] {
+  background: rgb(207 230 184 / 12%);
+}
+
+.clockLabel {
+  margin: 0;
+  color: var(--color-lichen);
+  font-weight: 600;
+}
+
+.clockTime {
+  display: block;
+  font-family: var(--font-title);
+  font-size: clamp(4.5rem, 14vw, 7.5rem);
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+  margin: 8px 0 16px;
+}
+
+.clockOffer {
+  margin: 0;
+  color: #d9e3cf;
+  max-width: 34ch;
+}
+
+/* --- Sections de contenu --- */
+
 .section {
-  padding: 32px 0 8px;
+  padding: 40px 0 8px;
+}
+
+.sectionHead {
+  margin-bottom: 20px;
+}
+
+.sectionHead h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin-bottom: 6px;
+}
+
+.sectionHead p {
+  margin: 0;
+  color: var(--color-muted);
+  max-width: 60ch;
 }
 
 .spaceCard {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 22px;
 }
 
 .spaceHead {
@@ -60,10 +137,24 @@
   gap: 12px;
 }
 
+.spaceHead h3 {
+  margin: 0;
+}
+
 .capacity {
   font-size: 0.8rem;
-  color: var(--color-muted);
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border-radius: 999px;
+  padding: 2px 10px;
   white-space: nowrap;
+}
+
+.description {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.925rem;
 }
 
 .prices {
@@ -72,7 +163,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   flex: 1;
 }
 
@@ -80,21 +170,116 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px dashed var(--color-border);
-  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+  padding: 8px 0;
+}
+
+.prices li:last-child {
+  border-bottom: none;
 }
 
 .prices strong {
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
+  font-variant-numeric: tabular-nums;
 }
 
+/* --- Comment ça marche : 3 étapes numérotées (c'est une vraie séquence) --- */
+
+.steps {
+  list-style: none;
+  counter-reset: etape;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 760px) {
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+}
+
+.steps li {
+  counter-increment: etape;
+  border-top: 2px solid var(--color-primary);
+  padding-top: 16px;
+}
+
+.steps li::before {
+  content: counter(etape);
+  display: block;
+  font-family: var(--font-title);
+  font-size: 2.5rem;
+  line-height: 1;
+  color: var(--color-primary);
+  margin-bottom: 12px;
+}
+
+.steps h3 {
+  margin-bottom: 6px;
+}
+
+.steps p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* --- Abonnement : bandeau vert mousse (le pied de page, juste après, est vert nuit) --- */
+
 .subscription {
-  background: var(--color-primary-soft);
-  border-color: #ecc9b5;
+  background: var(--color-primary-dark);
+  color: #fff;
+  padding: 48px 0;
+  margin-top: 40px;
+}
+
+.subscriptionInner {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .subscriptionInner {
+    grid-template-columns: 1.5fr 1fr;
+  }
+}
+
+.subscriptionInner h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+}
+
+.subscriptionInner p {
+  margin: 0;
+  color: #d9e3cf;
+  max-width: 52ch;
+}
+
+.subscriptionPrice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  color: #d9e3cf;
+}
+
+.subscriptionPrice :global(.btn) {
+  margin-left: auto;
+  background: var(--color-lichen);
+  border-color: var(--color-lichen);
+  color: var(--color-night);
+}
+
+.subscriptionPrice :global(.btn:hover) {
+  background: #fff;
+  border-color: #fff;
 }
 
 .price {
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--color-primary);
+  font-family: var(--font-title);
+  font-size: 2.6rem;
+  line-height: 1;
+  color: #fff;
 }
