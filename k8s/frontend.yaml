@@ -22,6 +22,8 @@ spec:
       labels:
         app: frontend
     spec:
+      # Le pod n'appelle pas l'API Kubernetes : pas de jeton de compte de service monté (moindre privilège).
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 101              # numéro de l'utilisateur nginx : Kubernetes refuse un nom ("USER nginx")

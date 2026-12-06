@@ -42,6 +42,8 @@ spec:
       labels:
         app: postgres
     spec:
+      # Le pod n'appelle pas l'API Kubernetes : pas de jeton de compte de service monté (moindre privilège).
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: postgres:17
@@ -82,9 +84,12 @@ spec:
             requests:
               cpu: 100m
               memory: 256Mi
+              # Disque local du conteneur (/tmp, journaux) ; les données sont sur le volume.
+              ephemeral-storage: 64Mi
             limits:
               cpu: "1"
               memory: 512Mi
+              ephemeral-storage: 1Gi
   volumeClaimTemplates:
     - metadata:
         name: data

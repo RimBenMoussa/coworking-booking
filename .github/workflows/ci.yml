@@ -75,8 +75,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # --ignore-scripts : n'exécute pas les scripts d'installation des paquets (chaîne d'approvisionnement).
       - name: Installer les dépendances (versions exactes du package-lock)
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint (oxlint)
         run: npm run lint
@@ -132,7 +133,20 @@ jobs:
             /d:sonar.scanner.scanAll=true \
             /d:sonar.cs.opencover.reportsPaths="backend/TestResults/**/coverage.opencover.xml" \
             /d:sonar.exclusions="**/Migrations/**,**/bin/**,**/obj/**,frontend/node_modules/**,frontend/dist/**" \
-            /d:sonar.coverage.exclusions="frontend/**,backend/tests/**,**/Migrations/**"
+            /d:sonar.coverage.exclusions="frontend/**,backend/tests/**,**/Migrations/**" \
+            /d:sonar.issue.ignore.multicriteria="e1,e2,e3" \
+            /d:sonar.issue.ignore.multicriteria.e1.ruleKey="csharpsquid:S2068" \
+            /d:sonar.issue.ignore.multicriteria.e1.resourceKey="**/appsettings.Development.example.json" \
+            /d:sonar.issue.ignore.multicriteria.e2.ruleKey="kubernetes:S5332" \
+            /d:sonar.issue.ignore.multicriteria.e2.resourceKey="k8s/configmap.yaml" \
+            /d:sonar.issue.ignore.multicriteria.e3.ruleKey="javascript:S5332" \
+            /d:sonar.issue.ignore.multicriteria.e3.resourceKey="tests/charge/**"
+          # Exceptions de sécurité acceptées (faux positifs, justifiés ici pour être relus en PR) :
+          #   e1 « mot de passe en dur » : modèle de config avec le mot de passe de développement documenté
+          #      (coworking_dev), jamais utilisé hors du poste ; le vrai fichier est ignoré par git.
+          #   e2 « protocole en clair » : Frontend__Url est l'origine CORS de démo (coworking.local, minikube) ;
+          #      en production, le TLS est terminé par l'Ingress.
+          #   e3 « http » dans le test de charge k6 : il vise l'application locale (minikube).
           dotnet build backend/CoworkingBooking.slnx -c Release
           dotnet test backend/CoworkingBooking.slnx --no-build -c Release \
             --settings backend/coverlet.runsettings --collect:"XPlat Code Coverage" \
@@ -178,7 +192,10 @@ jobs:
       # Push seulement depuis main : les branches de travail sont testées mais ne publient rien.
       - name: Connexion à GitHub Container Registry
         if: github.ref == 'refs/heads/main'
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        # Le jeton passe par une variable d'environnement : il n'est jamais écrit dans le script généré.
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
       - name: Push (tag = SHA du commit, + latest)
         if: github.ref == 'refs/heads/main'

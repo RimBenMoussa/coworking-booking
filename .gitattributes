@@ -1,0 +1,2 @@
+# Clés publiques : octets exacts, jamais de conversion des fins de ligne (sinon la signature ne correspond plus).
+*.pub -text
