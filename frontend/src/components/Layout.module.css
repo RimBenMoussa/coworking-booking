@@ -1,5 +1,6 @@
 .header {
-  background: var(--color-surface);
+  background: rgb(242 245 237 / 92%);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
@@ -15,8 +16,9 @@
 }
 
 .logo {
-  font-weight: 800;
-  font-size: 1.15rem;
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 1.25rem;
   color: var(--color-text);
   text-decoration: none;
   display: flex;
@@ -24,19 +26,21 @@
   gap: 8px;
 }
 
+/* Pastille mi-jour mi-nuit : l'espace est ouvert 24 h/24. */
 .logoMark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--color-primary);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-lichen) 0 50%, var(--color-night) 50% 100%);
+  box-shadow: inset 0 0 0 1px rgb(34 51 26 / 25%);
 }
 
 .menuButton {
   background: none;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 999px;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 16px;
   font: inherit;
   cursor: pointer;
 }
@@ -60,8 +64,22 @@
 }
 
 .nav a:global(.active) {
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
   font-weight: 700;
+}
+
+/* Le lien « Réserver » est mis en avant comme un bouton. */
+.nav a.navCta {
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.nav a.navCta:hover {
+  background: var(--color-primary-dark);
 }
 
 @media (min-width: 860px) {
@@ -81,6 +99,12 @@
     padding: 8px 10px;
   }
 
+  .nav a.navCta {
+    order: 1;
+    margin-left: 8px;
+    padding: 8px 18px;
+  }
+
   .wrapper {
     display: flex;
     align-items: center;
@@ -89,18 +113,38 @@
 }
 
 .footer {
-  border-top: 1px solid var(--color-border);
-  padding: 24px 0;
-  font-size: 0.875rem;
-  color: var(--color-muted);
+  background: var(--color-night);
+  color: #d9e3cf;
+  padding: 36px 0;
+  font-size: 0.9rem;
+}
+
+.footerInner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.footerInner p {
+  margin: 0;
+  max-width: 48ch;
+}
+
+.footerInner .footerTitle {
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  color: #fff;
+  margin-bottom: 6px;
 }
 
 .footer a {
-  color: var(--color-muted);
+  color: var(--color-lichen);
 }
 
 .adminHeader {
-  background: var(--color-text);
+  background: var(--color-night);
   color: #fff;
 }
 
@@ -117,7 +161,7 @@
 }
 
 .adminNav a {
-  color: #e9e1d9;
+  color: #dce6d2;
   text-decoration: none;
   padding: 8px 12px;
   border-radius: 8px;

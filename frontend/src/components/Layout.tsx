@@ -44,7 +44,12 @@ export default function Layout() {
           </div>
           <nav id="main-nav" className={`${styles.nav} ${menuOpen ? styles.navOpen : ''}`} aria-label="Navigation principale">
             {links.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end}>
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={link.to === '/reserver' ? styles.navCta : undefined}
+              >
                 {link.label}
               </NavLink>
             ))}
@@ -57,8 +62,11 @@ export default function Layout() {
       </main>
 
       <footer className={styles.footer}>
-        <div className="container row" style={{ justifyContent: 'space-between' }}>
-          <span>Ouvert 24 h/24, 7 j/7 · Fès · Paiement sur place en espèces ou par carte</span>
+        <div className={`container ${styles.footerInner}`}>
+          <div>
+            <p className={styles.footerTitle}>Coworking Fès</p>
+            <p>Ouvert 24 h/24, 7 j/7. Paiement sur place, en espèces ou par carte, au moment de partir.</p>
+          </div>
           <Link to="/admin">Espace gestionnaire</Link>
         </div>
       </footer>
