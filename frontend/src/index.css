@@ -1,27 +1,31 @@
 /* Styles communs : variables, formulaires, boutons, cartes. Mobile d'abord. */
 
+/* Thème vert, inspiré d'une ambiance de coworking calme et végétale. */
 :root {
-  --color-bg: #faf7f2;
+  --color-bg: #f2f5ed;
   --color-surface: #ffffff;
-  --color-text: #2b2420;
-  --color-muted: #6f645c;
-  --color-border: #e6ddd3;
-  --color-primary: #b4532a;
-  --color-primary-dark: #8f3f1e;
-  --color-primary-soft: #f6e6dc;
+  --color-text: #161a13;
+  --color-muted: #4f5848;
+  --color-border: #dbe3d1;
+  --color-primary: #567f38;
+  --color-primary-dark: #3f5f28;
+  --color-primary-soft: #e6efdc;
+  --color-night: #22331a;
+  --color-lichen: #cfe6b8;
   --color-success: #2f7d4f;
   --color-success-soft: #e3f3e8;
-  --color-warning: #9a6a00;
+  --color-warning: #8a5d00;
   --color-warning-soft: #fdf1d6;
   --color-danger: #b3261e;
   --color-danger-soft: #fbe5e3;
   --color-info: #2a5d8f;
   --color-info-soft: #e2edf8;
-  --radius: 12px;
-  --shadow: 0 1px 3px rgb(43 36 32 / 8%), 0 4px 12px rgb(43 36 32 / 5%);
+  --radius: 18px;
+  --shadow: 0 1px 2px rgb(34 51 26 / 6%), 0 8px 24px rgb(34 51 26 / 6%);
+  --font-title: 'Playfair Display', Georgia, serif;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+  font-family: 'DM Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.55;
   color: var(--color-text);
   background: var(--color-bg);
 }
@@ -44,6 +48,18 @@ h3 {
   margin: 0 0 0.5em;
 }
 
+/* Titres de page et de section en Playfair ; les petits titres (cartes) restent en DM Sans. */
+h1,
+h2 {
+  font-family: var(--font-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-weight: 700;
+}
+
 h1 {
   font-size: 1.75rem;
 }
@@ -61,7 +77,15 @@ p {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+/* Focus clavier bien visible sur les liens et boutons. */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 .container {
@@ -76,7 +100,8 @@ a {
 }
 
 .page {
-  padding: 24px 0 48px;
+  padding-top: 24px;
+  padding-bottom: 48px;
 }
 
 .muted {
@@ -168,7 +193,7 @@ textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-surface);
   min-height: 44px;
 }
@@ -196,8 +221,8 @@ textarea {
   font: inherit;
   font-weight: 600;
   min-height: 44px;
-  padding: 10px 18px;
-  border-radius: 8px;
+  padding: 10px 22px;
+  border-radius: 999px;
   border: 1px solid var(--color-primary);
   background: var(--color-primary);
   color: #fff;
@@ -217,7 +242,7 @@ textarea {
 
 .btn-secondary {
   background: var(--color-surface);
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
 }
 
 .btn-secondary:hover {
