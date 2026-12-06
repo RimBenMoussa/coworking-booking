@@ -8,7 +8,9 @@ WORKDIR /app
 
 # Dépendances d'abord (couche en cache tant que package*.json ne change pas).
 COPY package.json package-lock.json ./
-RUN npm ci
+# --ignore-scripts : aucun script d'installation des paquets n'est exécuté (attaque classique
+# de la chaîne d'approvisionnement npm). Aucune de nos dépendances n'en a besoin.
+RUN npm ci --ignore-scripts
 
 COPY . .
 
@@ -30,10 +32,12 @@ FROM nginxinc/nginx-unprivileged:1.30-alpine-slim AS runtime
 # - paquets Alpine : apk upgrade ;
 # - Nginx lui-même : dernière version 1.30.x depuis le dépôt officiel nginx.org
 #   (l'image fige la version de Nginx, apk upgrade seul ne la met pas à jour).
+# La clé publique de nginx.org est versionnée dans le dépôt (empreinte SHA-512 vérifiée contre
+# le Dockerfile officiel de nginx) : le build ne télécharge rien pour décider à qui faire confiance.
 # Le temps de la mise à jour on repasse root, puis on revient à l'utilisateur nginx (uid 101).
 USER root
-RUN wget -qO /etc/apk/keys/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub \
-    && apk upgrade --no-cache \
+COPY nginx/nginx_signing.rsa.pub /etc/apk/keys/nginx_signing.rsa.pub
+RUN apk upgrade --no-cache \
     && apk add --no-cache --upgrade \
        -X "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" nginx \
     && nginx -v
