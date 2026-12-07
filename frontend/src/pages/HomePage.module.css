@@ -1,7 +1,11 @@
 /* --- En-tête vert nuit avec l'horloge de Fès --- */
 
 .hero {
-  background: var(--color-night);
+  /* Photo assombrie en vert nuit : le texte et l'horloge restent lisibles. */
+  background:
+    linear-gradient(100deg, rgb(34 51 26 / 95%) 0%, rgb(34 51 26 / 86%) 55%, rgb(34 51 26 / 72%) 100%),
+    url('../assets/photos/accueil.webp') center / cover,
+    var(--color-night);
   color: #fff;
   padding: 56px 0;
 }
@@ -128,6 +132,19 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 22px;
+  overflow: hidden;
+}
+
+/* La photo occupe toute la largeur de la carte, au-dessus du titre. */
+.spacePhoto {
+  display: block;
+  width: calc(100% + 44px);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin: -22px -22px 4px;
+  background: var(--color-primary-soft);
 }
 
 .spaceHead {
@@ -241,9 +258,18 @@
   align-items: center;
 }
 
+.subscriptionPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
 @media (min-width: 760px) {
   .subscriptionInner {
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: 240px 1.5fr 1fr;
   }
 }
 

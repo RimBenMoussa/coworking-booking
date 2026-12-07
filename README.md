@@ -145,6 +145,24 @@ npm run lint
 | S3 | Docker, docker compose, CI GitHub Actions, SonarCloud, Trivy, GHCR ✅ |
 | S4 – S6 | Kubernetes, monitoring et alertes, tests de charge, démonstration |
 
+## Crédits photos
+
+Les photos de l'interface publique (`frontend/src/assets/photos/`) viennent de [Pexels](https://www.pexels.com/fr-fr/license/) : utilisation gratuite, y compris commerciale, sans obligation d'attribution. Elles sont recadrées et converties en WebP. Ce ne sont pas des photos du vrai coworking.
+
+| Fichier | Photo d'origine |
+|---|---|
+| `accueil.webp` | [pexels.com/photo/1170412](https://www.pexels.com/photo/1170412/) |
+| `open-space.webp` | [pexels.com/photo/9497770](https://www.pexels.com/photo/9497770/) |
+| `terrasse.webp` | [pexels.com/photo/4560175](https://www.pexels.com/photo/4560175/) |
+| `phone-box.webp` | [pexels.com/photo/6794935](https://www.pexels.com/photo/6794935/) |
+| `phone-box-duo.webp` | [pexels.com/photo/7964494](https://www.pexels.com/photo/7964494/) |
+| `salle-spark.webp` | [pexels.com/photo/8102299](https://www.pexels.com/photo/8102299/) |
+| `salle-nexus.webp` | [pexels.com/photo/5444195](https://www.pexels.com/photo/5444195/) |
+| `salle-summit.webp` | [pexels.com/photo/5511124](https://www.pexels.com/photo/5511124/) |
+| `reserver.webp` | [pexels.com/photo/4065625](https://www.pexels.com/photo/4065625/) |
+| `abonnement.webp` | [pexels.com/photo/20955063](https://www.pexels.com/photo/20955063/) |
+| `contact.webp` | [pexels.com/photo/4152788](https://www.pexels.com/photo/4152788/) |
+
 ## Contribuer
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md) pour la stratégie de branches, les conventions de commit et le processus de Pull Request.

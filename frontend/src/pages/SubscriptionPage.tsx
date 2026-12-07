@@ -3,6 +3,7 @@ import { api, errorMessage } from '../api'
 import { ErrorAlert } from '../components/common'
 import { useApi } from '../useApi'
 import { formatDate, formatMoney, todayInFes } from '../format'
+import { photos } from '../photos'
 import type { SpacesResponse } from '../types'
 
 interface CreatedSubscription {
@@ -38,6 +39,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="container narrow page stack">
+      <img className="page-photo" src={photos.abonnement.src} alt={photos.abonnement.alt} width={1200} height={800} />
       <div>
         <h1>Abonnement mensuel</h1>
         <p className="muted" style={{ margin: 0 }}>
