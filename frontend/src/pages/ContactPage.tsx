@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, errorMessage } from '../api'
 import { ErrorAlert } from '../components/common'
+import { photos } from '../photos'
 
 const emptyForm = { name: '', email: '', phone: '', message: '' }
 
@@ -36,6 +37,7 @@ export default function ContactPage() {
 
   return (
     <div className="container narrow page stack">
+      <img className="page-photo" src={photos.contact.src} alt={photos.contact.alt} width={1200} height={800} />
       <div>
         <h1>Contact</h1>
         <p className="muted" style={{ margin: 0 }}>

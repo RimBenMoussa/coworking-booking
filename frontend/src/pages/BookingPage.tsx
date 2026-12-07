@@ -5,6 +5,7 @@ import { ErrorAlert, Loading, StatusBadge } from '../components/common'
 import { useApi } from '../useApi'
 import { formatDateTime, formatMoney, formatTime, nextQuarterHour, todayInFes } from '../format'
 import type { Availability, Booking, Space, SpacesResponse } from '../types'
+import { photos } from '../photos'
 import styles from './BookingPage.module.css'
 
 type Mode = 'reservation' | 'devis'
@@ -208,6 +209,7 @@ export default function BookingPage({ mode }: { mode: Mode }) {
 
   return (
     <div className="container narrow page">
+      <img className="page-photo" src={photos.reserver.src} alt={photos.reserver.alt} width={1200} height={440} />
       <h1>{mode === 'devis' ? 'Demande de devis pour une salle' : 'Réserver une place'}</h1>
       <p className="muted">
         {mode === 'devis'
