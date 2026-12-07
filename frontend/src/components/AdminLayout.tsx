@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../authContext'
+import { LogoMark } from './LogoMark'
 import styles from './Layout.module.css'
 
 const links = [
@@ -21,7 +22,7 @@ export default function AdminLayout() {
         <div className="container">
           <div className={styles.bar}>
             <Link to="/admin" className={styles.logo}>
-              <span className={styles.logoMark} aria-hidden="true" />
+              <LogoMark className={styles.logoMark} />
               Gestionnaire
             </Link>
             <div className="row">

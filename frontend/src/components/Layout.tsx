@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { LogoMark } from './LogoMark'
 import styles from './Layout.module.css'
 
 const links = [
@@ -29,7 +30,7 @@ export default function Layout() {
         <div className={`container ${styles.wrapper}`}>
           <div className={styles.bar}>
             <Link to="/" className={styles.logo}>
-              <span className={styles.logoMark} aria-hidden="true" />
+              <LogoMark className={styles.logoMark} />
               Coworking Fès
             </Link>
             <button
