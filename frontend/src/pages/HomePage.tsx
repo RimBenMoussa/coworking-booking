@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ErrorAlert, Loading } from '../components/common'
 import { useApi } from '../useApi'
 import { formatMoney } from '../format'
+import { photos, spacePhoto } from '../photos'
 import type { Space, SpacesResponse, SpaceType, TariffType } from '../types'
 import styles from './HomePage.module.css'
 
@@ -79,8 +80,10 @@ function FesClock({ spaces, localNow }: { spaces: Space[] | null; localNow: stri
 
 function SpaceCard({ space }: { space: Space }) {
   const link = space.onQuote ? `/devis?espace=${space.id}` : `/reserver?espace=${space.id}`
+  const photo = spacePhoto(space)
   return (
     <article className={styles.spaceCard}>
+      <img className={styles.spacePhoto} src={photo.src} alt={photo.alt} width={900} height={600} loading="lazy" />
       <div className={styles.spaceHead}>
         <h3>{space.name}</h3>
         <span className={styles.capacity}>
@@ -174,6 +177,14 @@ export default function HomePage() {
       {data && (
         <section className={styles.subscription}>
           <div className={`container ${styles.subscriptionInner}`}>
+            <img
+              className={styles.subscriptionPhoto}
+              src={photos.abonnement.src}
+              alt={photos.abonnement.alt}
+              width={1200}
+              height={800}
+              loading="lazy"
+            />
             <div>
               <h2>Abonnement mensuel</h2>
               <p>
